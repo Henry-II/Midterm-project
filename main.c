@@ -2,8 +2,8 @@
 
 int main() {
     
-    // 1234567890
-    printf("I just want to check how does it work in github :)");
+    /* Engine of our RPG Game*/
+    printf("Welcome to the RPG Game Engine!\n");
 
 
     return 0;
