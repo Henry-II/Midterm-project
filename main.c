@@ -17,11 +17,14 @@ int main(){
     srand(time(NULL));
     int random_x = rand() % n;
     int random_y = rand() % n;
+    /*Generates random direction*/
+    char letters[4] = {'w', 'a', 's', 'd'};
+    char rdirection = letters[rand() % 4];
 
     /* These are all input parameters for engine module */
     char array[n][n]; /* 2D array (Not yet dynamic)*/
     struct Player hero = {random_x, random_y}; /* Player's coordinates */
-    char direction; /* The requested direction (w,a,s,d) */
+    char direction = rdirection; /* The requested direction (w,a,s,d) */
 
 
     for(int i = 0; i < n; i++){
@@ -41,9 +44,7 @@ int main(){
         printf("\n");
     }
 
-    scanf("Enter command(w,a,s,d): %c", &direction);
-
-    printf("Your direction is %c!", direction);
+    
 
     return 0;
 }
