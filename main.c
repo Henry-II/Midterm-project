@@ -1,10 +1,10 @@
 #include <stdio.h>
+#include "engine.h"
 
-int main() {
+
+int main(){
+
     
-    /* Engine of our RPG Game*/
-    printf("Welcome to the RPG Game Engine!\n");
-
 
     return 0;
 }
