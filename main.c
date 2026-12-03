@@ -1,10 +1,10 @@
-/* Compile:  gcc -ansi -Wall map.c main.c -o game(or whatever you want the name it) */
+/* Compile:  gcc -ansi -Wall main.c map.c memory_tracker.c -o game(or whatever you want the name it) */
 
 #include <stdio.h>
 #include "memory_tracker.h"
 #include "map.h"
 
-#define DEFAULT_MAP_FILE "level1.map"
+#define DEFAULT_MAP_FILE "map.map"
 
 int main(int argc, char *argv[])
 {
@@ -56,5 +56,7 @@ int main(int argc, char *argv[])
 
     /* ---- Clean up ---- */
     map_free(grid, rows);
+
     return 0;
+    
 }
