@@ -3,7 +3,10 @@
 
 extern int projected_x;
 extern int projected_y;
+extern int player_x;
+extern int player_y;
 
+void findCurrentPlayersCoord();
 void projectedCoord(int x, int y, char direction);
 int boundary_check(int x, int y, int max_cols, int max_rows);
 int wall_check(char cell);

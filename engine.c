@@ -1,7 +1,12 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include "map.h"
 
 int projected_x = -1;
 int projected_y = -1;
+int player_x;
+int player_y;
+static int i, j;
 
 /* Returns projected coordinates of the Hero based on the direction from the user */
 void projectedCoord(int x, int y, char direction){  
@@ -24,6 +29,7 @@ void projectedCoord(int x, int y, char direction){
             break;
         default:
             printf("Error! Wrong Direction!\n");
+            exit(1);
             break;
     }
 }
@@ -72,4 +78,18 @@ int check_projected_coords(int x, int y, int max_cols, int max_rows, char cell){
     } else{
         return -1;
     }
+}
+
+void findCurrentPlayersCoord(){
+
+    for(i = 0; i < max_rows; i++){
+        for(j = 0; j < max_cols; j++){
+            if(grid[i][j] == 'P'){
+                player_x = i;
+                player_y = j;
+                break;
+            }
+        }
+    }
+
 }
