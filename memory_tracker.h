@@ -1,15 +1,15 @@
-#ifndef MEMORY_TRACKER_H
-#define MEMORY_TRACKER_H
+#ifndef MEMORY_TRACKER
+#define MEMORY_TRACKER
 
-#include <stddef.h>
+extern int allocationCount;
+extern int freeCount;
 
-void *trackedMalloc(size_t size, const char *file, int line);
-void trackedFree(void *pointer, const char *file, int line);
-void showMemoryReport(void);
-int getAllocationCount(void);
-int getFreeCount(void);
-
-#define MALLOC(size) trackedMalloc((size), __FILE__, __LINE__)
-#define FREE(pointer) trackedFree((pointer), __FILE__, __LINE__)
+void MALLOC(int rows, int cols);
+void FREE(int rows);
+char* MALLOC1(size_t size); /*  char* */
+char** MALLOC2(size_t size); /* char**  */
+void FREE1(char* pointer);
+void FREE2(char** pointer);
+void getMemoryCount();
 
 #endif
