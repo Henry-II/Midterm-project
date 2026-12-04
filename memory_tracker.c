@@ -3,6 +3,7 @@
 #include "map.h"
 int allocaitonCount = 0;
 int freeCount = 0;
+static int i = 0; /* Static hides the variables from other files to avoid conflict */
 
 char* MALLOC1(size_t size){
 
@@ -68,7 +69,7 @@ void MALLOC(int rows, int cols){
         exit(1);
     }
 
-    for(int i = 0; i < rows; i++){ /* Allocate memory for each row*/
+    for(i = 0; i < rows; i++){ /* Allocate memory for each row*/
         grid[i] = MALLOC1(cols * sizeof(char));
         if(grid[i] == NULL){
             printf("Cannot allocate map columns!\n");
@@ -80,9 +81,9 @@ void MALLOC(int rows, int cols){
 
 void FREE(int rows){
 
-    for (int i = 0; i < max_rows; i++) {
-        FREE1(grid[i]); // char*
+    for (i = 0; i < max_rows; i++) {
+        FREE1(grid[i]); /* char*  */ 
     }
-    FREE2(grid); // char**
+    FREE2(grid); /* char**  */
 
 }

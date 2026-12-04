@@ -6,9 +6,15 @@
 
 int max_rows = -1;
 int max_cols = -1;
+static int i = 0, j = 0; /* Static hides the variables from other files to avoid conflict */
 char **grid;
 
 void get_rows_cols(){ /* Returns amount of rows and columns for dynamic 2D array */
+
+    char row[N]; /* row is used to read a row in .map file and store it */
+    int cols = 0, rows = 0; /* for counting rows and columns of the map */
+    int run0 = 0; /* run0 is like a bool to ignore rows after === */
+    int run1 = 0; /* this run1 is a bool to ignore counting cols for 2nd time */
 
     FILE *file = fopen("level1.map", "r"); /* Opens the file */
 
@@ -16,11 +22,7 @@ void get_rows_cols(){ /* Returns amount of rows and columns for dynamic 2D array
         printf("Cannot open file!\n");
         exit(1);
     }
-
-    char row[N]; /* row is used to read a row in .map file and store it */
-    int cols = 0, rows = 0; /* for counting rows and columns of the map */
-    int run0 = 0; /* run0 is like a bool to ignore rows after === */
-    int run1 = 0; /* this run1 is a bool to ignore counting cols for 2nd time */
+    
     while(fgets(row, sizeof(row), file) != NULL){
     
         if(row[0] == '#' && row[1] == ' '){ /* Ignore rows that start with commments */
@@ -32,7 +34,7 @@ void get_rows_cols(){ /* Returns amount of rows and columns for dynamic 2D array
         } else{
 
             if(row[0] == '#' && row[1] == '#' && run1 != 1){ /* If row starts with ##, we count all the elements of row */
-                for(int i = 0; i < N; i++){
+                for(i = 0; i < N; i++){
                     if(row[i] == '#'){
                         cols++;
                     }
@@ -54,6 +56,10 @@ void get_rows_cols(){ /* Returns amount of rows and columns for dynamic 2D array
 
 void create_dynamic_2d_array(int rows, int cols){
 
+    char row[N]; /* row is used to read a row in .map file and store it */
+    int run0 = 0; /* run0 is like a bool to ignore rows after === */
+    int k = 0; /* for counting columns */
+
     /* Opens again the .map file and assigns values to the new created dynamic 2D array */
     FILE *file = fopen("level1.map", "r");
 
@@ -62,9 +68,6 @@ void create_dynamic_2d_array(int rows, int cols){
         exit(1);
     }
 
-    char row[N]; /* row is used to read a row in .map file and store it */
-    int run0 = 0; /* run0 is like a bool to ignore rows after === */
-    int k = 0; /* for counting columns */
     while(fgets(row, sizeof(row), file) != NULL){
     
         if(row[0] == '#' && row[1] == ' '){
@@ -75,7 +78,7 @@ void create_dynamic_2d_array(int rows, int cols){
             continue;
         } else{
             
-            for(int j = 0; j < cols; j++){
+            for(j = 0; j < cols; j++){
                 grid[k][j] = row[j];
             }
             k++;
