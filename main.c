@@ -1,6 +1,6 @@
 #include <stdio.h>
+#include "engine.h"
 #include <stdlib.h>
-
 #include "map.h"
 #include "memory_tracker.h"
 
@@ -15,7 +15,11 @@ int main(){
     
     malloc_dynamic_2d_array(max_rows, max_cols);
     create_dynamic_2d_array(max_rows, max_cols);
+    
+    projectedCoord(herox, heroy, direction);
 
+    /* This variable contains informaiton about movement*/
+    flag = check_projected_coords(projected_x, projected_y, n, n, array[projected_x][projected_y]);
 
     printf("\n");
     for (i = 0; i < max_rows; i++) {
@@ -28,8 +32,4 @@ int main(){
     free_dynamic_2d_array(max_rows);
     
     getMemoryCount();
-    
-
-
-    return 0;
-}
+}    
