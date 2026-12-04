@@ -1,57 +1,88 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "memory_tracker.h"
+#include "map.h"
+int allocaitonCount = 0;
+int freeCount = 0;
 
-static int allocationCount = 0;
-static int freeCount = 0;
+char* MALLOC1(size_t size){
 
-void *trackedMalloc(size_t size, const char *file, int line)
-{
-    void *pointer;
+    char* pointer = malloc(size);
 
-    pointer = malloc(size);
-
-    if (pointer == NULL) {
-        fprintf(stderr, "Memory allocation failed at %s:%d\n", file, line);
-        return NULL;
+    if(pointer == NULL){
+        printf("Memory allocation failed\n");
+        exit(1);
     }
 
-    allocationCount++;
+    allocaitonCount++;
+    return pointer;
+
+}
+char** MALLOC2(size_t size){
+    char** pointer = malloc(size);
+
+    if(pointer == NULL){
+        printf("Memory allocation failed\n");
+        exit(1);
+    }
+
+    allocaitonCount++;
     return pointer;
 }
 
-void trackedFree(void *pointer, const char *file, int line)
-{
-    if (pointer == NULL) {
-        return;
+void FREE1(char* pointer){
+
+    if(pointer == NULL){
+        printf("Attemp to free the memory failed\n");
+        exit(1);
     }
 
     free(pointer);
+
     freeCount++;
 
-    (void)file;
-    (void)line;
 }
+void FREE2(char** pointer){
 
-int getAllocationCount(void)
-{
-    return allocationCount;
-}
-
-int getFreeCount(void)
-{
-    return freeCount;
-}
-
-void showMemoryReport(void)
-{
-    printf("\n--- Memory Report ---\n");
-    printf("Allocations: %d\n", allocationCount);
-    printf("Frees: %d\n", freeCount);
-
-    if (allocationCount == freeCount) {
-        printf("Memory check passed.\n");
-    } else {
-        printf("Warning: possible memory leak.\n");
+    if(pointer == NULL){
+        printf("Attemp to free the memory failed\n");
+        exit(1);
     }
+
+    free(pointer);
+
+    freeCount++;
+
+}
+void getMemoryCount(){
+
+    printf("Allocation count: %d, Free count: %d\n", allocaitonCount, freeCount);
+
+}
+
+void MALLOC(int rows, int cols){
+
+    grid = MALLOC2(rows * sizeof(char *)); /* Allocates memory for rows */
+
+    if(grid == NULL){ /* Checks for memory allocation */
+        printf("Cannot allocate memory!\n");
+        exit(1);
+    }
+
+    for(int i = 0; i < rows; i++){ /* Allocate memory for each row*/
+        grid[i] = MALLOC1(cols * sizeof(char));
+        if(grid[i] == NULL){
+            printf("Cannot allocate map columns!\n");
+            exit(1);
+        }
+    }
+
+}
+
+void FREE(int rows){
+
+    for (int i = 0; i < max_rows; i++) {
+        FREE1(grid[i]); // char*
+    }
+    FREE2(grid); // char**
+
 }
