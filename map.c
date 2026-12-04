@@ -3,6 +3,7 @@
 
 #include "memory_tracker.h"
 #define N 100 /* size of row to read row in .map file */
+#define MAP "level1.map"
 
 int max_rows = -1;
 int max_cols = -1;
@@ -16,7 +17,7 @@ void get_rows_cols(){ /* Returns amount of rows and columns for dynamic 2D array
     int run0 = 0; /* run0 is like a bool to ignore rows after === */
     int run1 = 0; /* this run1 is a bool to ignore counting cols for 2nd time */
 
-    FILE *file = fopen("level1.map", "r"); /* Opens the file */
+    FILE *file = fopen(MAP, "r"); /* Opens the file */
 
     if(file == NULL){ /* Checks for file's existance */
         printf("Cannot open file!\n");
@@ -61,7 +62,7 @@ void create_dynamic_2d_array(int rows, int cols){
     int k = 0; /* for counting columns */
 
     /* Opens again the .map file and assigns values to the new created dynamic 2D array */
-    FILE *file = fopen("level1.map", "r");
+    FILE *file = fopen(MAP, "r");
 
     if(file == NULL){ /* Checks for file's existance */
         printf("Cannot open file!\n");
