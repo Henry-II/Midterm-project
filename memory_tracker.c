@@ -1,6 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
+
 #include "map.h"
+#include "memory_tracker.h"
+
 int allocaitonCount = 0;
 int freeCount = 0;
 
