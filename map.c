@@ -7,7 +7,6 @@
 
 int max_rows = -1;
 int max_cols = -1;
-static int i = 0, j = 0; /* Static hides the variables from other files to avoid conflict */
 char **grid;
 
 static int read_row(FILE *file, char *row){
@@ -86,7 +85,7 @@ void create_dynamic_2d_array(int rows, int cols){
     int k = 0; /* for counting columns */
     int j = 0; /* for counting rows */
     /* Opens again the .map file and assigns values to the new created dynamic 2D array */
-    FILE *file = fopen(MAP, "r");
+    FILE *file = fopen("level1.map", "r");
 
     if(file == NULL){ /* Checks for file's existance */
         printf("Cannot open file!\n");
