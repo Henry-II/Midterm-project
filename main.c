@@ -5,6 +5,7 @@
 #include "map.h"
 #include "memory_tracker.h"
 
+<<<<<<< Updated upstream
 =======
 #include <ctype.h>
 
@@ -36,6 +37,12 @@ static void print_map(int herox, int heroy){/* Prints the whole map. The hero is
 }
 
 >>>>>>> Stashed changes
+=======
+int i = 0, j = 0;
+
+/* gcc -ansi -pedantic -Wall main.c -o game */
+/* To run C files with strict C89 complience */
+>>>>>>> Stashed changes
 int main(){
 
     int herox = 0, heroy = 0;
@@ -52,8 +59,8 @@ int main(){
 
 
     printf("\n");
-    for (int i = 0; i < max_rows; i++) {
-        for (int j = 0; j < max_cols; j++) {
+    for (i = 0; i < max_rows; i++) {
+        for (j = 0; j < max_cols; j++) {
             printf("%c", grid[i][j]);
         }
         printf("\n");
