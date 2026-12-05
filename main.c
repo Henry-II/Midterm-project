@@ -1,6 +1,6 @@
 #include <stdio.h>
+#include <ctype.h>
 #include "engine.h"
-#include <stdlib.h>
 #include "map.h"
 #include "memory_tracker.h"
 
@@ -39,6 +39,9 @@ int main(){
     /* Asks for input */
     printf("Enter your action (W,A,S,D): ");
     scanf(" %c", &direction);
+    /* Change to upper case */
+    direction = (char)toupper((unsigned int)direction);
+    printf(" %c\n", direction);
     
     while(direction != 'Q'){ 
 
