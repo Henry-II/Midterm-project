@@ -7,20 +7,20 @@ int projected_y = -1;
 void projectedCoord(int x, int y, char direction){  
     switch (direction){
         case 'W':
-            projected_x = x - 1;
-            projected_y = y;
-            break;
-        case 'A':
             projected_x = x;
             projected_y = y - 1;
             break;
-        case 'S':
-            projected_x = x + 1;
+        case 'A':
+            projected_x = x - 1;
             projected_y = y;
             break;
-        case 'D':
+        case 'S':
             projected_x = x;
             projected_y = y + 1;
+            break;
+        case 'D':
+            projected_x = x + 1;
+            projected_y = y;
             break;
         default:
             printf("Error! Wrong Direction!\n");
