@@ -2,100 +2,42 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define MAX_ITEMS 8
-#define MAX_LENGTH 100
+Node *head = NULL;
+int max_item = 0;
 
-typedef struct {
-    int id;
-    char name[MAX_LENGTH];
-    int quantity;
-    float price;
-} Item;
-
-Item inventory[MAX_ITEMS];
-
-int itemCount = 0;
-
-void displayMenu() {
-    printf("Inventory Management System\n");
-    printf("1. Add Item\n");
-    printf("2. View Inventory\n");
-    printf("3. Update Item\n");
-    printf("4. Delete Item\n");
-    printf("5. Exit\n");
-    printf("Enter your choice: ");
+void createHead(){
+    head = malloc(sizeof(Node));
+    head->item = 'H';
+    head->next = NULL;
 }
 
-void addItem() {
-    if (itemCount >= MAX_ITEMS) {
-        printf("Inventory is full. Cannot add more items.\n");
-        return;
+void addItem(Node *head, char item){
+    max_item++;
+    if(max_item > 5){
+        // delete first node
+        Node *current = head;
+
+        current->next = current->next->next;
+        free(current->next);
+        max_item--;
+        
     }
 
-    Item newItem;
-    newItem.id = itemCount + 1;
-
-    printf("Enter item name: ");
-    scanf("%s", newItem.name);
-    printf("Enter item quantity: ");
-    scanf("%d", &newItem.quantity);
-
-    inventory[itemCount] = newItem;
-    itemCount++;
-    printf("Item added successfully!\n");
+    Node *current = head;
+    while(current->next != NULL){
+        current = current->next;
+    }
+    current->next = malloc(sizeof(Node));
+    current->next->item = item;
+    current->next->next = NULL;
 }
 
-void viewInventory() {
-    if (itemCount == 0) {
-        printf("Inventory is empty.\n");
-        return;
+void printList(Node *head){
+
+    Node *current = head;
+    while(current != NULL){
+        printf("%c - %p -> ", current->item, current->next);
+        current = current->next;
     }
-
-    printf("ID\tName\tQuantity\tPrice\n");
-    for (int i = 0; i < itemCount; i++) {
-        printf("%d\t%s\t%d\t%.2f\n", inventory[i].id, inventory[i].name, inventory[i].quantity, inventory[i].price);
-    }
-}
-
-void updateItem() {
-    int id;
-    printf("Enter item ID to update: ");
-    scanf("%d", &id);
-
-    for (int i = 0; i < itemCount; i++) {
-        if (inventory[i].id == id) {
-            printf("Enter new item name: ");
-            scanf("%s", inventory[i].name);
-            printf("Enter new item quantity: ");
-            scanf("%d", &inventory[i].quantity);
-            printf("Enter new item price: ");
-            scanf("%f", &inventory[i].price);
-            printf("Item updated successfully!\n");
-            return;
-        }
-    }
-    printf("Item with ID %d not found.\n", id);
-}
-
-void deleteItem() {
-    int id;
-    printf("Enter item ID to delete: ");
-    scanf("%d", &id);
-
-    for (int i = 0; i < itemCount; i++) {
-        if (inventory[i].id == id) {
-            for (int j = i; j < itemCount - 1; j++) {
-                inventory[j] = inventory[j + 1];
-            }
-            itemCount--;
-            printf("Item deleted successfully!\n");
-            return;
-        }
-    }
-    printf("Item with ID %d not found.\n", id);
-}
-
-void exitProgram() {
-    printf("Exiting the program. Goodbye!\n");
-    exit(0);
+    printf("\n");
 }
