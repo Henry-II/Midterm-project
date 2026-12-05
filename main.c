@@ -1,12 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-<<<<<<< Updated upstream
-
-#include "map.h"
-#include "memory_tracker.h"
-
-<<<<<<< Updated upstream
-=======
 #include <ctype.h>
 
 #include "engine.h"
@@ -36,13 +29,6 @@ static void print_map(int herox, int heroy){/* Prints the whole map. The hero is
 
 }
 
->>>>>>> Stashed changes
-=======
-int i = 0, j = 0;
-
-/* gcc -ansi -pedantic -Wall main.c -o game */
-/* To run C files with strict C89 complience */
->>>>>>> Stashed changes
 int main(){
 
     int herox = 0, heroy = 0;
@@ -55,16 +41,6 @@ int main(){
     
     malloc_dynamic_2d_array(max_rows, max_cols);
     create_dynamic_2d_array(max_rows, max_cols);
-<<<<<<< Updated upstream
-
-
-    printf("\n");
-    for (i = 0; i < max_rows; i++) {
-        for (j = 0; j < max_cols; j++) {
-            printf("%c", grid[i][j]);
-        }
-        printf("\n");
-=======
     
 if (!map_find_player(grid, max_rows, max_cols,
                          &herox, &heroy)) {
@@ -72,7 +48,6 @@ if (!map_find_player(grid, max_rows, max_cols,
         free_dynamic_2d_array(max_rows);
         getMemoryCount();
         return 1;
->>>>>>> Stashed changes
     }
     
     print_map(herox, heroy);
@@ -117,13 +92,5 @@ if (!map_find_player(grid, max_rows, max_cols,
     free_dynamic_2d_array(max_rows);
     
     getMemoryCount();
-<<<<<<< Updated upstream
-    
-
-
-    return 0;
-}
-=======
     return 0;
 }    
->>>>>>> Stashed changes
