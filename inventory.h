@@ -13,5 +13,8 @@ extern Node *head;
 void addItem(Node *head, char item);
 void createHead();
 void printList(Node *head);
+void freeHead();
+void printInventory(Node *head);
+void pickupItem(Node *head, char item);
 
 #endif

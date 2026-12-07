@@ -3,6 +3,7 @@
 
 #include "map.h"
 #include "memory_tracker.h"
+#include "inventory.h"
 
 int allocaitonCount = 0;
 int freeCount = 0;
@@ -33,6 +34,17 @@ char** MALLOC2(size_t size){
     return pointer;
 }
 
+Node* MALLOC3(size_t size){
+    Node* pointer = malloc(size);
+
+    if(pointer == NULL){
+        printf("Memory allocation failed\n");
+        exit(1);
+    }
+
+    allocaitonCount++;
+    return pointer;
+}
 void FREE1(char* pointer){
 
     if(pointer == NULL){
@@ -46,6 +58,18 @@ void FREE1(char* pointer){
 
 }
 void FREE2(char** pointer){
+
+    if(pointer == NULL){
+        printf("Attemp to free the memory failed\n");
+        exit(1);
+    }
+
+    free(pointer);
+
+    freeCount++;
+
+}
+void FREE3(Node* pointer){
 
     if(pointer == NULL){
         printf("Attemp to free the memory failed\n");

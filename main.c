@@ -5,6 +5,7 @@
 #include "engine.h"
 #include "map.h"
 #include "memory_tracker.h"
+#include "inventory.h"
 
 /* gcc -ansi -pedantic -Wall main.c map.c engine.c memory_tracker.c -o game */
 /* To run C files with strict C89 compliance */
@@ -48,7 +49,7 @@ int main(void){
     int running = 1;
 
     get_rows_cols(); /* Finds the amount of rows and columns for the dynamic 2D array */
-
+    createHead();
     malloc_dynamic_2d_array(max_rows, max_cols);
     create_dynamic_2d_array(max_rows, max_cols);
 
@@ -73,14 +74,26 @@ int main(void){
         clearScreen();
 
         direction = (char)toupper((unsigned char)direction);
-
+        
         if (direction == 'Q') {
             running = 0;
         }
         else if (direction == 'W' || direction == 'A' || direction == 'S' || direction == 'D') {
 
             projectedCoord(herox, heroy, direction);
-
+            if (grid[projected_y][projected_x] == 'M') {
+                printf("You found a magic potion!\n");
+                pickupItem(head, 'M');
+                grid[projected_y][projected_x] = '.'; /* Remove the potion from the map */
+            } else if (grid[projected_y][projected_x] == 'S') {
+                printf("You found a sword!\n");
+                pickupItem(head, 'S');
+                grid[projected_y][projected_x] = '.'; /* Remove the sword from the map */
+            } else if (grid[projected_y][projected_x] == 'K') {
+                printf("You found a key!\n");
+                pickupItem(head, 'K');
+                grid[projected_y][projected_x] = '.'; /* Remove the key from the map */
+            }
             if (boundary_check(projected_x, projected_y, max_cols, max_rows)) {
                 flag = 0;
             }
@@ -103,6 +116,9 @@ int main(void){
         print_map(herox, heroy);
     }
 
+    
+    printInventory(head);
+    freeHead();
     free_dynamic_2d_array(max_rows);
     getMemoryCount();
     return 0;
