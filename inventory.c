@@ -1,7 +1,6 @@
 #include "inventory.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include "memory_tracker.h"
 
 Node *head = NULL;
 int max_item = 0;

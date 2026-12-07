@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "inventory.h"
-#include "memory_tracker.h"
 
 
 int main(){
