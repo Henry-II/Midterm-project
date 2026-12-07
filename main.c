@@ -82,17 +82,28 @@ int main(void){
 
             projectedCoord(herox, heroy, direction);
             if (grid[projected_y][projected_x] == 'M') {
+
                 printf("You found a magic potion!\n");
                 pickupItem(head, 'M');
-                grid[projected_y][projected_x] = '.'; /* Remove the potion from the map */
+                if(BOOL != 1){
+                    grid[projected_y][projected_x] = '.'; /* Remove the potion from the map */
+                }
+                
             } else if (grid[projected_y][projected_x] == 'S') {
+
                 printf("You found a sword!\n");
                 pickupItem(head, 'S');
-                grid[projected_y][projected_x] = '.'; /* Remove the sword from the map */
+                if(BOOL != 1){
+                    grid[projected_y][projected_x] = '.'; /* Remove the potion from the map */
+                }
+
             } else if (grid[projected_y][projected_x] == 'K') {
+
                 printf("You found a key!\n");
                 pickupItem(head, 'K');
-                grid[projected_y][projected_x] = '.'; /* Remove the key from the map */
+                if(BOOL != 1){
+                    grid[projected_y][projected_x] = '.'; /* Remove the potion from the map */
+                }
             }
             if (boundary_check(projected_x, projected_y, max_cols, max_rows)) {
                 flag = 0;
@@ -114,10 +125,11 @@ int main(void){
         }
 
         print_map(herox, heroy);
+        printInventory(head);
     }
 
     
-    printInventory(head);
+    
     freeHead();
     free_dynamic_2d_array(max_rows);
     getMemoryCount();

@@ -6,7 +6,9 @@
 #include <stdlib.h>
 
 Node *head = NULL;
+Node *current;
 int max_item = 0;
+int BOOL = 0;
 
 void createHead(){
     head = MALLOC3(sizeof(Node));
@@ -22,17 +24,19 @@ void freeHead(){
     }
 }
 void addItem(Node *head, char item){
+    BOOL = 0;
     max_item++;
     if (max_item > 5) {
         Node *oldest = head->next;
-        grid[projected_y][projected_x] = oldest->item; /* Place the oldest item back on the map */
+        grid[projected_y][projected_x] = oldest->item; 
+        BOOL = 1;
         printf("Inventory full! Dropped oldest item: %c\n", oldest->item);
         head->next = oldest->next;
         FREE3(oldest);
         max_item--;
     }
 
-    Node *current = head;
+    current = head;
     while(current->next != NULL){
         current = current->next;
     }
@@ -41,18 +45,8 @@ void addItem(Node *head, char item){
     current->next->next = NULL;
 }
 
-void printList(Node *head){
-
-    Node *current = head;
-    while(current != NULL){
-        printf("%c - %p -> ", current->item, current->next);
-        current = current->next;
-    }
-    printf("\n");
-}
-
 void printInventory(Node *head){
-    Node *current = head;
+    current = head;
     printf("Inventory: ");
     while(current != NULL){
         if (current->item != 'H') {

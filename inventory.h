@@ -8,7 +8,7 @@ typedef struct node{
 } Node;
 
 extern Node *head;
-
+extern int BOOL;
 
 void addItem(Node *head, char item);
 void createHead();
