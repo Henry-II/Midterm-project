@@ -1,28 +1,34 @@
 /*
  * combat.c
- * Module 3: player state, statistics, defense, enemy encounters, and healing.
+ * Module 3: player state, statistics, defense, enemy spawning, encounters,
+ * and healing.
  *
- * This version implements the combat rules discussed by the team while
- * keeping all supplied group files unchanged.  It follows C89 declaration
- * rules and uses traditional C comments as required by the project guide.
+ * This module does not load maps or control the main game loop. It operates on
+ * the Player, Enemy, and map grid objects passed to its public functions.
+ *
+ * C89 requirements:
+ *   - Local variables are declared at the beginning of each block.
+ *   - Traditional C comments are used.
+ *   - No direct malloc() or free() calls are needed in this module.
  */
 
-#include <limits.h>          /* INT_MAX protects arithmetic from overflow. */
-#include <stddef.h>          /* NULL is used for pointer validation. */
-#include <stdio.h>           /* printf provides terminal feedback. */
-#include <stdlib.h>          /* rand generates bounded enemy attributes. */
-#include "combat.h"          /* Shared Player, Enemy, and function declarations. */
-#include "memory_tracker.h" /* Required project header in every .c file. */
+#include <limits.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "combat.h"
+#include "memory_tracker.h"
 
 /*
  * FUNCTION: initialize_player
  * PURPOSE:
- *   Set all player attributes in one place.  For the agreed starting shield,
- *   main.c should pass PLAYER_STARTING_DEF (5) as starting_def.
+ *   Establish the initial state of the player. The agreed starting defense is
+ *   5, so main.c should pass PLAYER_STARTING_DEF for starting_def.
  *
- * DESIGN:
- *   The starting DEF is also stored as max_def.  This lets the shield lose
- *   points during combat and recharge gradually without exceeding 5.
+ * NOTE:
+ *   The assignment does not specify starting HP, maximum HP, or ATK values.
+ *   Those values are supplied by main.c/the team's balancing decision.
  */
 int initialize_player(Player *p, int starting_hp, int max_hp,
                       int atk, int starting_def)
@@ -37,7 +43,7 @@ int initialize_player(Player *p, int starting_hp, int max_hp,
         return 0;
     }
 
-    if (atk < 0 || starting_def < 0)
+    if (atk <= 0 || starting_def < 0)
     {
         return 0;
     }
@@ -54,12 +60,13 @@ int initialize_player(Player *p, int starting_hp, int max_hp,
 /*
  * FUNCTION: player_stats_are_valid
  * PURPOSE:
- *   Check the common Player invariants before modifying player state.
+ *   Protect combat operations from invalid player state.
  *
- * NOTE:
- *   HP is deliberately not restricted to max_hp here.  The assignment's
- *   Overheal Toxicity rule halves the combined HP value and does not instruct
- *   us to cap the result afterward.
+ * IMPORTANT:
+ *   hp is not required to be <= max_hp here. The assignment's Overheal
+ *   Toxicity formula halves the combined HP and does not instruct the code
+ *   to cap the result afterward. For very large healing values, the formula
+ *   can therefore still produce a value above max_hp.
  */
 int player_stats_are_valid(const Player *p)
 {
@@ -68,7 +75,7 @@ int player_stats_are_valid(const Player *p)
         return 0;
     }
 
-    if (p->max_hp <= 0 || p->hp < 0 || p->atk < 0)
+    if (p->max_hp <= 0 || p->hp < 0 || p->atk <= 0)
     {
         return 0;
     }
@@ -81,9 +88,7 @@ int player_stats_are_valid(const Player *p)
     return 1;
 }
 
-/* FUNCTION: player_is_alive
- * PURPOSE: Provide main.c with a consistent player-defeat check.
- */
+/* Return 1 for a living player and 0 for invalid/depleted player state. */
 int player_is_alive(const Player *p)
 {
     if (!player_stats_are_valid(p))
@@ -97,12 +102,8 @@ int player_is_alive(const Player *p)
 /*
  * FUNCTION: recharge_player_defense
  * PURPOSE:
- *   Restore one DEF point after a movement action.  The caller is responsible
- *   for invoking this exactly once for the movement event defined by the team.
- *
- * DESIGN ASSUMPTION:
- *   "Recharge with every movement action" is interpreted as +1 DEF per action,
- *   not an instant refill.  The value is clamped at max_def (normally 5).
+ *   Restore one shield point. The caller must invoke this once at the agreed
+ *   point in the movement loop. The shield can never exceed max_def.
  */
 int recharge_player_defense(Player *p)
 {
@@ -122,11 +123,11 @@ int recharge_player_defense(Player *p)
 /*
  * FUNCTION: player_take_damage
  * PURPOSE:
- *   Apply raw damage from an enemy.  DEF behaves as a shield: it absorbs as
- *   much of the incoming damage as possible before HP is reduced.
+ *   Apply raw enemy damage. DEF is a rechargeable shield that absorbs damage
+ *   before HP is reduced.
  *
  * EXAMPLE:
- *   Incoming damage 15, current DEF 5: DEF becomes 0 and HP loses 10.
+ *   Incoming damage = 15; current DEF = 5; HP loses 10; DEF becomes 0.
  */
 CombatResult player_take_damage(Player *p, int incoming_damage)
 {
@@ -143,7 +144,6 @@ CombatResult player_take_damage(Player *p, int incoming_damage)
         return COMBAT_PLAYER_DEFEATED;
     }
 
-    /* DEF absorbs the smaller of incoming damage and remaining DEF. */
     if (incoming_damage < p->def)
     {
         absorbed_damage = incoming_damage;
@@ -158,14 +158,14 @@ CombatResult player_take_damage(Player *p, int incoming_damage)
 
     if (hp_damage == 0)
     {
-        printf("Defense absorbed %d damage. HP remains %d/%d; DEF is %d/%d.\n",
+        printf("Defense absorbed %d damage. HP: %d/%d; DEF: %d/%d.\n",
                absorbed_damage, p->hp, p->max_hp, p->def, p->max_def);
         return COMBAT_DAMAGE_ABSORBED;
     }
 
     if (hp_damage >= p->hp)
     {
-        printf("Defense absorbed %d damage. The remaining %d damage is lethal.\n",
+        printf("Defense absorbed %d damage; the remaining %d damage is lethal.\n",
                absorbed_damage, hp_damage);
         p->hp = 0;
         printf("The player has been defeated.\n");
@@ -184,9 +184,9 @@ CombatResult player_take_damage(Player *p, int incoming_damage)
 /*
  * FUNCTION: use_health_potion
  * PURPOSE:
- *   Apply the exact Overheal Toxicity mechanic from page 11 of the guide.
- *   If current HP plus healing is GREATER THAN max_hp, the combined amount is
- *   divided by two using integer division.  It is not capped at max_hp.
+ *   Follow the assignment's Overheal Toxicity rule exactly:
+ *   if (current HP + healing) > max HP, new HP = (current HP + healing) / 2.
+ *   The comparison is strictly greater-than, not greater-than-or-equal.
  */
 CombatResult use_health_potion(Player *p, int heal_amount)
 {
@@ -198,7 +198,12 @@ CombatResult use_health_potion(Player *p, int heal_amount)
         return COMBAT_ERROR;
     }
 
-    /* Check before addition so a large potion value cannot overflow an int. */
+    if (p->hp <= 0)
+    {
+        return COMBAT_PLAYER_DEFEATED;
+    }
+
+    /* Prevent signed integer overflow before adding current HP and healing. */
     if (heal_amount > INT_MAX - p->hp)
     {
         printf("Cannot use potion: healing value is too large.\n");
@@ -216,27 +221,25 @@ CombatResult use_health_potion(Player *p, int heal_amount)
     }
 
     p->hp = projected_hp;
-    printf("Potion used successfully. HP is now %d/%d.\n",
-           p->hp, p->max_hp);
-
+    printf("Potion used successfully. HP: %d/%d.\n", p->hp, p->max_hp);
     return COMBAT_POTION_APPLIED;
 }
 
 /*
  * FUNCTION: initialize_enemy
  * PURPOSE:
- *   Generate one enemy's statistics once when a map begins.
+ *   Generate one enemy's statistics. Call once when that enemy is placed on a
+ *   map or when a spawn event creates it. Do not call again on every encounter
+ *   attempt, because doing so would restore the enemy's HP.
  *
- * PROPOSED BALANCE (team-adjustable):
- *   HP ranges from player ATK to 2 * player ATK, so an enemy takes at most
- *   two player attacks to defeat.
- *   Damage ranges from 1 to 20% of player max HP (integer division).
- *   A minimum of 1 is used only when max_hp is below 5, because otherwise
- *   integer 20% would be zero and the enemy could not hurt the player.
+ * PROPOSED BALANCE:
+ *   - Enemy HP: Player ATK through 2 * Player ATK.
+ *   - Enemy raw damage: 1 through 20% of Player max HP.
+ *   - Minimum raw damage is 1 when integer 20% would otherwise be zero.
  *
- * IMPORTANT:
- *   main.c should call srand() once at program startup if random enemies are
- *   wanted.  Do not reseed here; doing so could repeat values on rapid calls.
+ * RANDOMNESS:
+ *   main.c should call srand() once when the program starts. Tests can use a
+ *   fixed seed for repeatable results.
  */
 int initialize_enemy(Enemy *enemy, const Player *p)
 {
@@ -248,7 +251,7 @@ int initialize_enemy(Enemy *enemy, const Player *p)
         return 0;
     }
 
-    if (p->atk <= 0 || p->atk > INT_MAX / 2)
+    if (p->atk > INT_MAX / 2)
     {
         return 0;
     }
@@ -257,10 +260,11 @@ int initialize_enemy(Enemy *enemy, const Player *p)
     hp_range = enemy->max_hp - p->atk + 1;
     enemy->hp = p->atk + (rand() % hp_range);
 
-    /* Split the percentage calculation to avoid overflowing max_hp * 20. */
+    /* Calculate floor(max_hp * 20 / 100) without overflowing the product. */
     max_enemy_damage = (p->max_hp / 100) * ENEMY_MAX_DAMAGE_PERCENT;
     max_enemy_damage = max_enemy_damage +
         ((p->max_hp % 100) * ENEMY_MAX_DAMAGE_PERCENT) / 100;
+
     if (max_enemy_damage < 1)
     {
         max_enemy_damage = 1;
@@ -272,9 +276,7 @@ int initialize_enemy(Enemy *enemy, const Player *p)
     return 1;
 }
 
-/* FUNCTION: enemy_stats_are_valid
- * PURPOSE: Prevent encounters with missing, defeated, or malformed enemies.
- */
+/* Validate enemy HP, damage, and active/defeated state. */
 int enemy_stats_are_valid(const Enemy *enemy)
 {
     if (enemy == NULL)
@@ -302,17 +304,62 @@ int enemy_stats_are_valid(const Enemy *enemy)
 }
 
 /*
- * FUNCTION: is_walkable_retreat_tile
+ * FUNCTION: initialize_enemy_from_map
  * PURPOSE:
- *   Confirm that the tile occupied before the attempted enemy move is a safe
- *   place to leave the player after a failed encounter.
+ *   Find the first pre-placed E marker in a freshly loaded map and assign its
+ *   enemy statistics. This matches the current map, which contains one E.
  *
- * The current project map uses '#': wall, '.': floor, 'M': potion, and 'E':
- * enemy.  A previous position must not be a wall, enemy, or blank padding.
+ * FUTURE MULTIPLE-ENEMY SUPPORT:
+ *   For several E markers, main.c must keep one Enemy structure per marker and
+ *   associate each structure with its own coordinates. This helper handles
+ *   only the first marker so it cannot accidentally give several enemies one
+ *   shared HP value.
  */
-static int is_walkable_retreat_tile(char cell)
+int initialize_enemy_from_map(Enemy *enemy, const Player *p,
+                              char **map_grid, int total_rows, int total_cols,
+                              int *enemy_x, int *enemy_y)
 {
-    if (cell == '.' || cell == 'M' || cell == 'P')
+    int x;
+    int y;
+
+    if (enemy == NULL || !player_stats_are_valid(p) || map_grid == NULL ||
+        enemy_x == NULL || enemy_y == NULL || total_rows <= 0 || total_cols <= 0)
+    {
+        return 0;
+    }
+
+    for (y = 0; y < total_rows; y++)
+    {
+        for (x = 0; x < total_cols; x++)
+        {
+            if (map_grid[y][x] == 'E')
+            {
+                if (!initialize_enemy(enemy, p))
+                {
+                    return 0;
+                }
+
+                *enemy_x = x;
+                *enemy_y = y;
+                return 1;
+            }
+        }
+    }
+
+    return 0;
+}
+
+/*
+ * FUNCTION: is_walkable_tile
+ * PURPOSE:
+ *   Determine whether the player's previous tile is a legal retreat location.
+ *
+ * The supplied level includes '.', 'M', 'S', and 'K'. These are traversable
+ * floor/item tiles. Walls, enemy markers, and parser padding are not walkable.
+ */
+static int is_walkable_tile(char cell)
+{
+    if (cell == '.' || cell == 'M' || cell == 'S' || cell == 'K' || cell == 'P')
     {
         return 1;
     }
@@ -321,20 +368,155 @@ static int is_walkable_retreat_tile(char cell)
 }
 
 /*
+ * FUNCTION: spawn_enemy_at
+ * PURPOSE:
+ *   Place a newly initialized enemy at a specific, currently empty floor tile.
+ *   This is suitable for scripted spawn events or fixed spawn coordinates.
+ *
+ * The caller supplies the player's current coordinates so the enemy cannot be
+ * placed on top of the player (the player's own tile is represented as '.' in
+ * the grid because main.c prints P separately).
+ */
+int spawn_enemy_at(Enemy *enemy, const Player *p,
+                   char **map_grid, int total_rows, int total_cols,
+                   int spawn_x, int spawn_y,
+                   int player_x, int player_y)
+{
+    if (enemy == NULL || !player_stats_are_valid(p) || map_grid == NULL ||
+        total_rows <= 0 || total_cols <= 0)
+    {
+        return 0;
+    }
+
+    if (spawn_x < 0 || spawn_x >= total_cols ||
+        spawn_y < 0 || spawn_y >= total_rows)
+    {
+        return 0;
+    }
+
+    if (player_x < 0 || player_x >= total_cols ||
+        player_y < 0 || player_y >= total_rows)
+    {
+        return 0;
+    }
+
+    if (spawn_x == player_x && spawn_y == player_y)
+    {
+        return 0;
+    }
+
+    if (map_grid[spawn_y][spawn_x] != '.')
+    {
+        return 0;
+    }
+
+    if (!initialize_enemy(enemy, p))
+    {
+        return 0;
+    }
+
+    map_grid[spawn_y][spawn_x] = 'E';
+    return 1;
+}
+
+/*
+ * FUNCTION: spawn_enemy_on_map
+ * PURPOSE:
+ *   Support a future random spawn event. It selects one '.' tile, excluding
+ *   the player's current coordinate, creates the Enemy data, and writes E.
+ *
+ * This function does not switch levels or load map files. It can be called on
+ * any already-loaded map, including a future level if the team later adds
+ * level transitions in main.c/map.c.
+ */
+int spawn_enemy_on_map(Enemy *enemy, const Player *p,
+                       char **map_grid, int total_rows, int total_cols,
+                       int player_x, int player_y,
+                       int *spawn_x, int *spawn_y)
+{
+    int x;
+    int y;
+    int available_tiles;
+    int selected_tile;
+
+    if (enemy == NULL || !player_stats_are_valid(p) || map_grid == NULL ||
+        spawn_x == NULL || spawn_y == NULL || total_rows <= 0 || total_cols <= 0)
+    {
+        return 0;
+    }
+
+    if (player_x < 0 || player_x >= total_cols ||
+        player_y < 0 || player_y >= total_rows)
+    {
+        return 0;
+    }
+
+    available_tiles = 0;
+
+    /* First pass: count eligible floor tiles without allocating memory. */
+    for (y = 0; y < total_rows; y++)
+    {
+        for (x = 0; x < total_cols; x++)
+        {
+            if (map_grid[y][x] == '.' && !(x == player_x && y == player_y))
+            {
+                if (available_tiles == INT_MAX)
+                {
+                    return 0;
+                }
+                available_tiles++;
+            }
+        }
+    }
+
+    if (available_tiles == 0)
+    {
+        return 0;
+    }
+
+    selected_tile = rand() % available_tiles;
+
+    /* Second pass: locate the selected eligible tile. */
+    for (y = 0; y < total_rows; y++)
+    {
+        for (x = 0; x < total_cols; x++)
+        {
+            if (map_grid[y][x] == '.' && !(x == player_x && y == player_y))
+            {
+                if (selected_tile == 0)
+                {
+                    if (spawn_enemy_at(enemy, p, map_grid, total_rows, total_cols,
+                                       x, y, player_x, player_y))
+                    {
+                        *spawn_x = x;
+                        *spawn_y = y;
+                        return 1;
+                    }
+                    return 0;
+                }
+                selected_tile--;
+            }
+        }
+    }
+
+    return 0;
+}
+
+/*
  * FUNCTION: start_enemy_combat
  * PURPOSE:
- *   Resolve one attempt to enter an enemy tile.
+ *   Resolve one attempted move from the player's current safe tile onto E.
  *
- * TURN SEQUENCE:
- *   1. Confirm that the source tile is a valid walkable tile and target is E.
- *   2. Player attacks first, dealing exactly p->atk damage to the enemy.
- *   3. If enemy HP reaches zero, replace E with '.' and move player into it.
- *   4. Otherwise, enemy retaliates with its stored damage value.
- *   5. player_take_damage() lets DEF absorb damage before HP.
- *   6. If enemy survives, player coordinates stay at the previous safe tile.
+ * ORDER:
+ *   1. Validate player, enemy, map coordinates, and adjacent E marker.
+ *   2. Player attacks first for exactly Player.atk damage.
+ *   3. If enemy HP reaches zero, E becomes '.' and the player enters that tile.
+ *   4. Otherwise the enemy retaliates for its stored raw damage value.
+ *   5. DEF absorbs damage before HP is reduced.
+ *   6. If the enemy survives, the player remains at the previous walkable tile.
  *
- * The Enemy object must be retained by main.c between attempts so enemy HP
- * does not reset after the player is pushed back.
+ * The caller must retain the Enemy object after COMBAT_ENCOUNTER_REPELLED so
+ * the next attempt continues with reduced enemy HP.
  */
 CombatResult start_enemy_combat(Player *p, Enemy *enemy,
                                 char **map_grid, int total_rows, int total_cols,
@@ -357,7 +539,8 @@ CombatResult start_enemy_combat(Player *p, Enemy *enemy,
         return COMBAT_PLAYER_DEFEATED;
     }
 
-    if (enemy->active == 0 || map_grid == NULL || player_x == NULL || player_y == NULL)
+    if (enemy->active == 0 || map_grid == NULL ||
+        player_x == NULL || player_y == NULL)
     {
         return COMBAT_ERROR;
     }
@@ -370,7 +553,6 @@ CombatResult start_enemy_combat(Player *p, Enemy *enemy,
     previous_x = *player_x;
     previous_y = *player_y;
 
-    /* Check both the current player tile and the target tile before indexing. */
     if (previous_x < 0 || previous_x >= total_cols ||
         previous_y < 0 || previous_y >= total_rows)
     {
@@ -383,9 +565,9 @@ CombatResult start_enemy_combat(Player *p, Enemy *enemy,
         return COMBAT_ERROR;
     }
 
-    if (!is_walkable_retreat_tile(map_grid[previous_y][previous_x]))
+    if (!is_walkable_tile(map_grid[previous_y][previous_x]))
     {
-        printf("Combat cancelled: the player's retreat tile is not walkable.\n");
+        printf("Combat cancelled: the player's previous tile is not walkable.\n");
         return COMBAT_ERROR;
     }
 
@@ -395,7 +577,6 @@ CombatResult start_enemy_combat(Player *p, Enemy *enemy,
         return COMBAT_ERROR;
     }
 
-    /* The E tile must be directly adjacent to the player's current tile. */
     horizontal_distance = target_x - previous_x;
     vertical_distance = target_y - previous_y;
 
@@ -408,7 +589,6 @@ CombatResult start_enemy_combat(Player *p, Enemy *enemy,
         return COMBAT_ERROR;
     }
 
-    /* Player attacks first.  The attack value is the damage for this strike. */
     printf("You strike the enemy for %d damage.\n", p->atk);
 
     if (p->atk >= enemy->hp)
@@ -419,22 +599,17 @@ CombatResult start_enemy_combat(Player *p, Enemy *enemy,
         *player_x = target_x;
         *player_y = target_y;
 
-        printf("Enemy defeated! The path is now clear.\n");
+        printf("Enemy defeated! The E tile is now a walkable path.\n");
         return COMBAT_ENEMY_DEFEATED;
     }
 
-    /* The enemy survives this strike; preserve its remaining HP for next time. */
     enemy->hp = enemy->hp - p->atk;
     printf("Enemy survives with %d/%d HP.\n", enemy->hp, enemy->max_hp);
 
-    /* Enemy retaliates only if it survived the player's attack. */
-    printf("The enemy retaliates for %d damage.\n", enemy->damage);
+    printf("The enemy retaliates for %d raw damage.\n", enemy->damage);
     damage_result = player_take_damage(p, enemy->damage);
 
-    /*
-     * Knockback: because player coordinates were not advanced onto E, restore
-     * the saved source tile explicitly.  That source was checked as walkable.
-     */
+    /* Coordinates were not advanced, so the player stays on the safe tile. */
     *player_x = previous_x;
     *player_y = previous_y;
 
@@ -448,56 +623,55 @@ CombatResult start_enemy_combat(Player *p, Enemy *enemy,
         return COMBAT_PLAYER_DEFEATED;
     }
 
-    printf("You are pushed back to (%d, %d).\n", *player_x, *player_y);
+    printf("You are pushed back to the previous walkable tile (%d, %d).\n",
+           *player_x, *player_y);
     return COMBAT_ENCOUNTER_REPELLED;
 }
 
 /*
- * INTEGRATION PLAN FOR THE OTHER MODULES:
+ * INTEGRATION NOTES FOR THE TEAM
  *
- * 1. main.c owns one Player variable and one Enemy variable for this map.
- *    Initialize the player once, passing PLAYER_STARTING_DEF (5) as the
- *    starting_def argument.  Call srand() once in main.c if random enemy
- *    statistics are wanted, then call initialize_enemy(&enemy, &player) once
- *    after the player is initialized.  Do not recreate the enemy on each turn.
+ * 1. main.c should include combat.h and own a Player variable. Initialize it
+ *    once with the team's agreed HP, max HP, and ATK values, passing
+ *    PLAYER_STARTING_DEF (5) for starting_def.
  *
- * 2. engine.c already calculates projected_x/projected_y and reads the target
- *    map cell.  Its current check_projected_coords() treats any cell other
- *    than '#' or 'M' as a normal move, so main.c/engine.c must check whether
- *    grid[projected_y][projected_x] == 'E' BEFORE treating the move as normal.
- *    The existing engine.c is intentionally not edited by this combat draft.
+ * 2. Call srand() once in main.c if randomized enemy statistics are desired.
+ *    Do not call srand() inside initialize_enemy(), because rapid repeated
+ *    seeding can generate repeated values.
  *
- * 3. When an E tile is encountered, call start_enemy_combat() BEFORE updating
- *    the player's x/y coordinates.  Pass the old player coordinates by pointer
- *    and projected_x/projected_y as target coordinates.  If the result is
- *    COMBAT_ENEMY_DEFEATED, the function has changed E to '.' and updated the
- *    player coordinates to the target.  If the result is
- *    COMBAT_ENCOUNTER_REPELLED, coordinates remain at the previous walkable
- *    tile and the E tile remains for the next attempt.  If the result is
- *    COMBAT_PLAYER_DEFEATED, end the game.  If the player is knocked back,
- *    the next attempt uses the reduced Enemy HP stored in enemy.
+ * 3. For an E marker already written in a map file, call
+ *    initialize_enemy_from_map() once after the grid is loaded. Keep its Enemy
+ *    object and do not initialize it again after each failed attack.
  *
- * 4. The movement handler should call recharge_player_defense(&player) once
- *    for each movement action according to the team's chosen timing.  This
- *    function restores exactly one DEF point and never exceeds max_def.  The
- *    team should decide whether blocked movement commands count as actions and
- *    whether recharge occurs before or after the encounter resolution.
+ * 4. For a later scripted/random spawn, call spawn_enemy_at() or
+ *    spawn_enemy_on_map(). These functions work on the currently loaded grid;
+ *    level loading/switching remains the responsibility of main.c/map.c.
  *
- * 5. For ordinary enemy damage, start_enemy_combat() passes enemy->damage to
- *    player_take_damage().  That function treats the argument as RAW damage,
- *    uses current DEF as a shield, reduces DEF first, and sends only the
- *    remainder to HP.  The suggested defense range is 0..5.
+ * 5. The current map contains one E marker, so one Enemy object is sufficient.
+ *    If multiple enemies are added later, main.c must store a separate Enemy
+ *    structure for each E marker and pass the matching structure to combat.
  *
- * 6. inventory.c should continue to own the linked list.  When a potion is
- *    selected, inventory.c passes its healing value to
- *    use_health_potion(&player, healing_value).  The combat module modifies
- *    the same Player object used by main.c for the status display.
+ * 6. main.c/engine.c must detect E before ordinary movement is processed and
+ *    call start_enemy_combat() before updating the player's coordinates. On
+ *    COMBAT_ENEMY_DEFEATED, combat.c updates the coordinates and clears E. On
+ *    COMBAT_ENCOUNTER_REPELLED, coordinates remain on the previous walkable
+ *    tile and the enemy retains its reduced HP.
  *
- * 7. This module performs no dynamic allocation, so it needs no MALLOC/FREE
- *    calls.  It includes memory_tracker.h as required and does not call the
- *    standard malloc() or free() functions.
+ * 7. Call recharge_player_defense() once at the agreed point for each movement
+ *    action. The team must decide whether blocked moves count. A natural rule
+ *    is to recharge after successful movement, including entering a defeated
+ *    enemy's former tile, but not after a blocked move or failed encounter.
  *
- * 8. This draft supports one persistent Enemy object, matching the single E
- *    tile in the supplied map.map.  Multiple enemies would require one Enemy
- *    record per E tile (or an equivalent map-to-enemy data structure).
+ * 8. inventory.c remains responsible for linked-list selection and removal.
+ *    When a health potion is consumed, it should call
+ *    use_health_potion(&player, healing_value). The healing value for M still
+ *    needs to be agreed and implemented in inventory.c.
+ *
+ * 9. This module does not allocate memory. It includes memory_tracker.h to
+ *    follow the project requirement but needs no MALLOC/FREE calls itself.
+ *
+ * 10. Optional future level changes do not require rewriting combat.c. After
+ *     main.c/map.c loads a new map, initialize its pre-placed E marker with
+ *     initialize_enemy_from_map(), or create a runtime spawn with one of the
+ *     spawn functions. The new Enemy object must belong to that new spawn.
  */
