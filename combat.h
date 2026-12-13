@@ -3,11 +3,8 @@
 
 /*
  * combat.h
- * Shared declarations for the combat module.
- *
- * This header is a proposed interface for the current team design.  Other
- * team files are not modified by this draft.  Before integration, the team
- * should agree that this is the single shared definition of Player.
+ * Shared data structures and public function declarations for combat.c.
+ * main.c should include this header when it owns Player and Enemy variables.
  */
 
 #define PLAYER_STARTING_DEF 5
@@ -19,21 +16,21 @@ typedef struct Player
     int max_hp;   /* Maximum player health. */
     int atk;      /* Damage dealt by one player attack. */
     int def;      /* Current rechargeable defense shield. */
-    int max_def;  /* Maximum defense shield, normally 5. */
+    int max_def;  /* Maximum defense shield; normally 5. */
 } Player;
 
 typedef struct Enemy
 {
     int hp;       /* Current enemy health; persists between encounters. */
-    int max_hp;   /* Enemy's starting health. */
-    int damage;   /* Raw damage dealt whenever the enemy retaliates. */
+    int max_hp;   /* Enemy's original health. */
+    int damage;   /* Fixed raw damage dealt on each retaliation. */
     int active;   /* 1 while the enemy exists; 0 after defeat. */
 } Enemy;
 
 typedef enum CombatResult
 {
     COMBAT_ERROR = -1,
-    COMBAT_NOT_IMPLEMENTED = 0, /* Retained for compatibility with the first draft. */
+    COMBAT_NOT_IMPLEMENTED = 0, /* Kept for compatibility with earlier drafts. */
     COMBAT_POTION_APPLIED = 1,
     COMBAT_TOXICITY_TRIGGERED = 2,
     COMBAT_DAMAGE_APPLIED = 3,
@@ -43,50 +40,62 @@ typedef enum CombatResult
     COMBAT_DAMAGE_ABSORBED = 7
 } CombatResult;
 
-/* Initialize player attributes.  The supplied DEF becomes current and max DEF. */
+/* Initialize player health, attack, and defense statistics. */
 int initialize_player(Player *p, int starting_hp, int max_hp,
                       int atk, int starting_def);
 
-/* Validate the shared player data before a combat operation. */
+/* Return 1 when the Player fields satisfy the module's rules. */
 int player_stats_are_valid(const Player *p);
 
-/* Return 1 if the player has positive HP; otherwise return 0. */
+/* Return 1 when the player has positive HP. */
 int player_is_alive(const Player *p);
 
-/* Restore one point of DEF, stopping at max_def.  Call once per movement action. */
+/* Restore one DEF point, without exceeding max_def. */
 int recharge_player_defense(Player *p);
 
-/*
- * Apply RAW incoming damage.  Current DEF absorbs damage first, then remaining
- * damage is subtracted from HP.  Returns an error, absorbed damage, damage
- * applied to HP, or player defeated.
- */
+/* Apply raw incoming damage: DEF absorbs first, then HP loses the remainder. */
 CombatResult player_take_damage(Player *p, int incoming_damage);
 
-/* Apply potion healing and the assignment's Overheal Toxicity rule. */
+/* Apply healing and the required Overheal Toxicity rule. */
 CombatResult use_health_potion(Player *p, int heal_amount);
 
-/*
- * Generate one enemy for the current map.  The proposed balance range is:
- *   enemy HP:     player ATK through 2 * player ATK
- *   enemy damage: 1 through 20% of player max HP (minimum 1 for tiny max HP)
- * Call once when a map starts, not on every encounter attempt.
- * The main program should seed rand() once with srand(), if randomized levels
- * are desired.
- */
+/* Generate one enemy's HP and damage values. Call once per enemy spawn. */
 int initialize_enemy(Enemy *enemy, const Player *p);
 
-/* Validate enemy attributes. */
+/* Initialize the first E marker already present on a loaded map. */
+int initialize_enemy_from_map(Enemy *enemy, const Player *p,
+                              char **map_grid, int total_rows, int total_cols,
+                              int *enemy_x, int *enemy_y);
+
+/* Validate enemy attributes and active/defeated state. */
 int enemy_stats_are_valid(const Enemy *enemy);
 
 /*
- * Resolve an attempted move from the player's CURRENT safe tile onto target_x,
- * target_y, which must contain 'E'.  player_x/player_y point to the player's
- * position BEFORE the attempted move.  On victory, the enemy tile becomes '.'
- * and the player coordinates move onto it.  If the enemy survives, the player
- * stays on the previous walkable tile (the knockback/retreat result).
- *
- * map_grid is indexed as map_grid[y][x], matching map.c and engine.c.
+ * Spawn an enemy on a specified '.' floor tile.
+ * The player coordinates are supplied so an enemy cannot spawn underneath P.
+ * Returns 1 on success and 0 if the requested tile is unavailable/invalid.
+ */
+int spawn_enemy_at(Enemy *enemy, const Player *p,
+                   char **map_grid, int total_rows, int total_cols,
+                   int spawn_x, int spawn_y,
+                   int player_x, int player_y);
+
+/*
+ * Randomly select an available '.' floor tile (excluding the player's tile),
+ * initialize an enemy there, and write 'E' into the grid.
+ * spawn_x and spawn_y receive the selected coordinates.
+ * This supports future spawn events and future maps; it does not switch maps.
+ */
+int spawn_enemy_on_map(Enemy *enemy, const Player *p,
+                       char **map_grid, int total_rows, int total_cols,
+                       int player_x, int player_y,
+                       int *spawn_x, int *spawn_y);
+
+/*
+ * Resolve an attempted move from player_x/player_y onto an adjacent E tile.
+ * If the enemy dies, E becomes '.' and the player enters that tile.
+ * If the enemy survives, it retaliates and the player remains on the previous
+ * walkable tile. The Enemy object must be retained between attempts.
  */
 CombatResult start_enemy_combat(Player *p, Enemy *enemy,
                                 char **map_grid, int total_rows, int total_cols,
