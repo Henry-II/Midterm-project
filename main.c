@@ -59,8 +59,13 @@ int main(void){
         getMemoryCount();
         return 1;
     }
-
+    printf("=====================================================\n");
+    printf("TERMINAL DENGEON - LEVEL 1\n");
+    printf("=====================================================\n");
+    printf("[MAP]\n");
     print_map(herox, heroy);
+    printf("=====================================================\n");
+    printInventory(head);
 
     while (running) {
 
@@ -123,8 +128,12 @@ int main(void){
         else {
             printf("Invalid direction! Please enter W, A, S, D or Q.\n");
         }
-
+        printf("=====================================================\n");
+        printf("TERMINAL DENGEON - LEVEL 1\n");
+        printf("=====================================================\n");
+        printf("[MAP]\n");
         print_map(herox, heroy);
+        printf("=====================================================\n");
         printInventory(head);
     }
 

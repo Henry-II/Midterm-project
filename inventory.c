@@ -47,12 +47,13 @@ void addItem(Node *head, char item){
 
 void printInventory(Node *head){
     current = head;
-    printf("Inventory: ");
+    printf("[INVENTORY] (Capacity: %d/5)\n", max_item);
     while(current != NULL){
         if (current->item != 'H') {
-            printf("%c ", current->item);
+            printf("%c\n", current->item);
         }
         current = current->next;
+        
     }
     printf("\n");
 }
