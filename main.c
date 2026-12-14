@@ -7,7 +7,7 @@
 #include "memory_tracker.h"
 #include "inventory.h"
 
-/* gcc -ansi -pedantic -Wall main.c map.c engine.c memory_tracker.c -o game */
+/* gcc -ansi -pedantic -Wall main.c map.c engine.c memory_tracker.c inventory.c -o game */
 /* To run C files with strict C89 compliance */
 
 /* This function clears the terminal */
