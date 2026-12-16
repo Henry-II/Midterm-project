@@ -50,6 +50,7 @@ int main(void){
 
     get_rows_cols(); /* Finds the amount of rows and columns for the dynamic 2D array */
     createHead();
+    defaultInventory(head);
     malloc_dynamic_2d_array(max_rows, max_cols);
     create_dynamic_2d_array(max_rows, max_cols);
 
@@ -61,6 +62,7 @@ int main(void){
     }
 
     print_map(herox, heroy);
+    printInventory(head);
 
     while (running) {
 
@@ -94,7 +96,7 @@ int main(void){
                 printf("You found a sword!\n");
                 pickupItem(head, 'S');
                 if(BOOL != 1){
-                    grid[projected_y][projected_x] = '.'; /* Remove the potion from the map */
+                    grid[projected_y][projected_x] = '.'; /* Remove the sword from the map */
                 }
 
             } else if (grid[projected_y][projected_x] == 'K') {
@@ -102,7 +104,14 @@ int main(void){
                 printf("You found a key!\n");
                 pickupItem(head, 'K');
                 if(BOOL != 1){
-                    grid[projected_y][projected_x] = '.'; /* Remove the potion from the map */
+                    grid[projected_y][projected_x] = '.'; /* Remove the key from the map */
+                }
+            } else if (grid[projected_y][projected_x] == 'A') {
+
+                printf("You found an armor!\n");
+                pickupItem(head, 'A');
+                if(BOOL != 1){
+                    grid[projected_y][projected_x] = '.'; /* Remove the armor from the map */
                 }
             }
             if (boundary_check(projected_x, projected_y, max_cols, max_rows)) {
