@@ -61,3 +61,8 @@ void pickupItem(Node *head, char item){
     addItem(head, item);
     printf("Picked up item: %c\n", item);
 }
+
+void defaultInventory(Node *head){
+    addItem(head, 'S');
+    addItem(head, 'A');
+}

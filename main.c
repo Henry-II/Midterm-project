@@ -50,6 +50,7 @@ int main(void){
 
     get_rows_cols(); /* Finds the amount of rows and columns for the dynamic 2D array */
     createHead();
+    defaultInventory(head);
     malloc_dynamic_2d_array(max_rows, max_cols);
     create_dynamic_2d_array(max_rows, max_cols);
 

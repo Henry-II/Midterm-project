@@ -16,5 +16,6 @@ void printList(Node *head);
 void freeHead();
 void printInventory(Node *head);
 void pickupItem(Node *head, char item);
+void defaultInventory(Node *head);
 
 #endif
