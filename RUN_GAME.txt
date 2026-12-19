@@ -1,0 +1,25 @@
+TERMINAL DUNGEON - CORE GAME FILES
+==================================
+
+This folder contains only the files needed to build and run the game.
+No standalone combat test, memory test, or test-support files are included.
+
+Compile (run this command from this folder):
+  gcc -ansi -pedantic -Wall -Wextra main.c map.c engine.c memory_tracker.c inventory.c combat.c -o game
+
+Run:
+  ./game
+
+Controls:
+  W/A/S/D : Move
+  I       : Use an inventory item (enter M for a Health Potion)
+  Q       : Quit
+
+IMPORTANT:
+- Keep level1.map in this same folder because map.c opens that filename.
+- All six .c files above must be compiled together.
+- Do not compile combat_test.c; it is not part of this game package.
+
+Windows (MinGW):
+  gcc -ansi -pedantic -Wall -Wextra main.c map.c engine.c memory_tracker.c inventory.c combat.c -o game.exe
+  game.exe

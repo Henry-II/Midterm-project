@@ -359,7 +359,8 @@ int initialize_enemy_from_map(Enemy *enemy, const Player *p,
  */
 static int is_walkable_tile(char cell)
 {
-    if (cell == '.' || cell == 'M' || cell == 'S' || cell == 'K' || cell == 'P')
+    if (cell == '.' || cell == 'M' || cell == 'S' || cell == 'K' ||
+        cell == 'A' || cell == 'P')
     {
         return 1;
     }
