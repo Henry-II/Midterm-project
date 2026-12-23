@@ -279,7 +279,7 @@ int main(void){
                            The tile is cleared unless map-squeezing dropped an
                            older item onto the same coordinate (BOOL == 1). */
                         if(target_tile == 'M' || target_tile == 'S' ||
-                           target_tile == 'K'){
+                           target_tile == 'K' || target_tile == 'A'){
                             if(target_tile == 'M'){
                                 printf("You found a magic potion!\n");
                             }
@@ -288,6 +288,8 @@ int main(void){
                             }
                             else if(target_tile == 'K'){
                                 printf("You found a key!\n");
+                            } else if(target_tile == 'A'){
+                                printf("You found an armor!\n");
                             }
 
                             pickupItem(head, target_tile);
