@@ -270,7 +270,7 @@ int initialize_enemy(Enemy *enemy, const Player *p)
         max_enemy_damage = 1;
     }
 
-    enemy->damage = 1 + (rand() % max_enemy_damage);
+    enemy->damage = 20 + (rand() % max_enemy_damage);
     enemy->active = 1;
 
     return 1;

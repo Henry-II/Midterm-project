@@ -98,9 +98,10 @@ static void print_game_screen(int herox, int heroy, const Player *player){
     printf("TERMINAL DUNGEON - LEVEL 1\n");
     printf("=====================================================\n");
     print_player_status(player);
+    printf("-----------------------------------------------------\n");
     printf("[MAP]\n");
     print_map(herox, heroy);
-    printf("=====================================================\n");
+    printf("-----------------------------------------------------\n");
     printInventory(head);
 }
 
