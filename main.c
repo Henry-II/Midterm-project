@@ -46,15 +46,6 @@ static void print_map(int herox, int heroy){
         putchar('\n');
     }
 }
-
-/* COMBAT INTEGRATION: Print the live Player structure after movement, item
-   usage, or combat so the HUD always reflects combat.c's latest state. */
-static void print_player_status(const Player *player){
-    printf("[STATUS] HP: %d/%d | ATK: %d | DEF: %d/%d\n",
-           player->hp, player->max_hp, player->atk,
-           player->def, player->max_def);
-}
-
 /* COMBAT INTEGRATION: The PDF's [I] Use Item control is connected to the
    health-potion function here. M is the map/inventory symbol for a magic
    potion. The potion is removed only after the combat function accepts it. */
@@ -97,7 +88,9 @@ static void print_game_screen(int herox, int heroy, const Player *player){
     printf("=====================================================\n");
     printf("TERMINAL DUNGEON - LEVEL 1\n");
     printf("=====================================================\n");
-    print_player_status(player);
+    printf("[STATUS] HP: %d/%d | ATK: %d | DEF: %d/%d\n",
+           player->hp, player->max_hp, player->atk,
+           player->def, player->max_def);
     printf("-----------------------------------------------------\n");
     printf("[MAP]\n");
     print_map(herox, heroy);
@@ -111,7 +104,6 @@ int main(void){
     char direction;            /* Input command from the player. */
     char target_tile;          /* Tile read only after boundary validation. */
     int flag;                  /* Existing engine result: blocked/move/item. */
-    int running;               /* Main loop state; set to 0 on quit or defeat. */
     int enemy_ready;           /* COMBAT INTEGRATION: 1 when enemy has stats. */
     int enemy_x;               /* COMBAT INTEGRATION: tracked enemy column. */
     int enemy_y;               /* COMBAT INTEGRATION: tracked enemy row. */
@@ -145,7 +137,6 @@ int main(void){
     /* Preserve the group's existing map and linked-list initialization flow. */
     herox = 0;
     heroy = 0;
-    running = 1;
     get_rows_cols();
     createHead();
     defaultInventory(head);
@@ -188,7 +179,7 @@ int main(void){
     print_game_screen(herox, heroy, &player);
 
     /* COMBAT INTEGRATION: Stop accepting actions immediately after defeat. */
-    while(running && player_is_alive(&player)){
+    while(player_is_alive(&player)){
         printf("Enter command (W/A/S/D move, I use item, Q quit): ");
 
         if(scanf(" %c", &direction) != 1){
@@ -200,7 +191,7 @@ int main(void){
         direction = (char)toupper((unsigned char)direction);
 
         if(direction == 'Q'){
-            running = 0;
+            break;
         }
         /* COMBAT INTEGRATION: I opens the item-use path, allowing an M item
            to invoke use_health_potion() and then be removed from the list. */
@@ -249,7 +240,7 @@ int main(void){
                         else if(combat_result == COMBAT_PLAYER_DEFEATED){
                             /* COMBAT INTEGRATION: End the game after lethal
                                retaliation; cleanup still runs after the loop. */
-                            running = 0;
+                            break;
                         }
                         else if(combat_result == COMBAT_ENCOUNTER_REPELLED){
                             /* A surviving enemy keeps its reduced HP. The
@@ -320,7 +311,7 @@ int main(void){
         print_game_screen(herox, heroy, &player);
 
         if(!player_is_alive(&player)){
-            running = 0;
+            break;
         }
     }
 
