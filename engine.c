@@ -37,20 +37,12 @@ int boundary_check(int x, int y, int max_cols, int max_rows){ /*x and y are proj
 
 /* Checks projected coords for wall (1 - true: there is a wall, 0 - false: no wall)*/
 int wall_check(char cell){ /* array[i][j] as a parameter*/
-    if(cell == '#'){
-        return 1;
-    }else{
-        return 0;
-    }
+    return (cell == '#');
 }
 
 /* Checks projected coords for magic potion (1 - true: there is potion, 0 - false: no potion) */
 int item_check(char cell){
-    if(cell == 'M'){
-        return 1;
-    }else{
-        return 0;
-    }
+    return (cell == 'M');
 }
 
 /*
