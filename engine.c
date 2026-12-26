@@ -5,22 +5,20 @@ int projected_y = -1;
 
 /* Returns projected coordinates of the Hero based on the direction from the user */
 void projectedCoord(int x, int y, char direction){  
+    projected_x = x;
+    projected_y = y;
     switch (direction){
         case 'W':
-            projected_x = x;
             projected_y = y - 1;
             break;
         case 'A':
             projected_x = x - 1;
-            projected_y = y;
             break;
         case 'S':
-            projected_x = x;
             projected_y = y + 1;
             break;
         case 'D':
             projected_x = x + 1;
-            projected_y = y;
             break;
         default:
             printf("Error! Wrong Direction!\n");
