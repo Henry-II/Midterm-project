@@ -12,7 +12,6 @@ extern int BOOL;
 
 void addItem(Node *head, char item);
 void createHead(void);
-void printList(Node *head);
 void freeHead(void);
 void printInventory(Node *head);
 void pickupItem(Node *head, char item);
