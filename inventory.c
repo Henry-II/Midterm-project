@@ -10,12 +10,14 @@ Node *current;
 int max_item = 0;
 int BOOL = 0;
 
+/* Creates the sentinel node 'H' that starts the list. It is not an item. */
 void createHead(void){
     head = MALLOC3(sizeof(Node));
     head->item = 'H';
     head->next = NULL;
 }
 
+/* Frees every node in the list, including the sentinel. */
 void freeHead(void){
     Node *current = head;
     while(current != NULL){
@@ -29,6 +31,8 @@ void freeHead(void){
     max_item = 0;
 }
 
+/* Adds an item at the tail. When 5 items are already held, first drops the
+   oldest one onto the tile being picked up (Map-Squeezing). */
 void addItem(Node *head, char item){
     BOOL = 0;
     max_item++;
@@ -53,6 +57,7 @@ void addItem(Node *head, char item){
     current->next->next = NULL;
 }
 
+/* Prints the item count and the items from oldest to newest. */
 void printInventory(Node *head){
     int number;
     number = 1;
@@ -69,11 +74,13 @@ void printInventory(Node *head){
     printf("\n");
 }
 
+/* Adds an item found on the map and reports it. */
 void pickupItem(Node *head, char item){
     addItem(head, item);
     printf("Picked up item: %c\n", item);
 }
 
+/* Gives the player the starting sword (S) and armor (A). */
 void defaultInventory(Node *head){
     addItem(head, 'S');
     addItem(head, 'A');

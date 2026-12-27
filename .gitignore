@@ -54,3 +54,6 @@ dkms.conf
 # debug information files
 *.dwo
 .vscode/tasks.json
+
+# Game map files must be committed
+!*.map

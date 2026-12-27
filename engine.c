@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include "engine.h"
+#include "memory_tracker.h"
 
 int projected_x = -1;
 int projected_y = -1;
@@ -28,16 +30,17 @@ void projectedCoord(int x, int y, char direction){
 
 /* Checks projected coords for out of boundary (1 - true: out of boundary, 0 - false: inside of boundary) */
 int boundary_check(int x, int y, int max_cols, int max_rows){ /*x and y are projected coords*/
-    if((projected_x < 0 || projected_x >= max_cols) || (projected_y < 0 || projected_y >= max_rows)){
+    if((x < 0 || x >= max_cols) || (y < 0 || y >= max_rows)){
         return 1;
     }else{
         return 0;
     }
 }
 
-/* Checks projected coords for wall (1 - true: there is a wall, 0 - false: no wall)*/
+/* Checks a tile for a wall or for blank space outside the map's shape
+   (1 - blocked, 0 - not blocked). */
 int wall_check(char cell){ /* array[i][j] as a parameter*/
-    return (cell == '#');
+    return (cell == '#' || cell == ' ');
 }
 
 /* Checks projected coords for magic potion (1 - true: there is potion, 0 - false: no potion) */

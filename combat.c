@@ -232,10 +232,9 @@ CombatResult use_health_potion(Player *p, int heal_amount)
  *   map or when a spawn event creates it. Do not call again on every encounter
  *   attempt, because doing so would restore the enemy's HP.
  *
- * PROPOSED BALANCE:
+ * BALANCE:
  *   - Enemy HP: Player ATK through 2 * Player ATK.
- *   - Enemy raw damage: 1 through 20% of Player max HP.
- *   - Minimum raw damage is 1 when integer 20% would otherwise be zero.
+ *   - Enemy raw damage: 20 through 19 + 20% of Player max HP (20-39 at 100).
  *
  * RANDOMNESS:
  *   main.c should call srand() once when the program starts. Tests can use a
@@ -304,52 +303,6 @@ int enemy_stats_are_valid(const Enemy *enemy)
 }
 
 /*
- * FUNCTION: initialize_enemy_from_map
- * PURPOSE:
- *   Find the first pre-placed E marker in a freshly loaded map and assign its
- *   enemy statistics. This matches the current map, which contains one E.
- *
- * FUTURE MULTIPLE-ENEMY SUPPORT:
- *   For several E markers, main.c must keep one Enemy structure per marker and
- *   associate each structure with its own coordinates. This helper handles
- *   only the first marker so it cannot accidentally give several enemies one
- *   shared HP value.
- */
-int initialize_enemy_from_map(Enemy *enemy, const Player *p,
-                              char **map_grid, int total_rows, int total_cols,
-                              int *enemy_x, int *enemy_y)
-{
-    int x;
-    int y;
-
-    if (enemy == NULL || !player_stats_are_valid(p) || map_grid == NULL ||
-        enemy_x == NULL || enemy_y == NULL || total_rows <= 0 || total_cols <= 0)
-    {
-        return 0;
-    }
-
-    for (y = 0; y < total_rows; y++)
-    {
-        for (x = 0; x < total_cols; x++)
-        {
-            if (map_grid[y][x] == 'E')
-            {
-                if (!initialize_enemy(enemy, p))
-                {
-                    return 0;
-                }
-
-                *enemy_x = x;
-                *enemy_y = y;
-                return 1;
-            }
-        }
-    }
-
-    return 0;
-}
-
-/*
  * FUNCTION: is_walkable_tile
  * PURPOSE:
  *   Determine whether the player's previous tile is a legal retreat location.
@@ -363,141 +316,6 @@ static int is_walkable_tile(char cell)
         cell == 'A' || cell == 'P')
     {
         return 1;
-    }
-
-    return 0;
-}
-
-/*
- * FUNCTION: spawn_enemy_at
- * PURPOSE:
- *   Place a newly initialized enemy at a specific, currently empty floor tile.
- *   This is suitable for scripted spawn events or fixed spawn coordinates.
- *
- * The caller supplies the player's current coordinates so the enemy cannot be
- * placed on top of the player (the player's own tile is represented as '.' in
- * the grid because main.c prints P separately).
- */
-int spawn_enemy_at(Enemy *enemy, const Player *p,
-                   char **map_grid, int total_rows, int total_cols,
-                   int spawn_x, int spawn_y,
-                   int player_x, int player_y)
-{
-    if (enemy == NULL || !player_stats_are_valid(p) || map_grid == NULL ||
-        total_rows <= 0 || total_cols <= 0)
-    {
-        return 0;
-    }
-
-    if (spawn_x < 0 || spawn_x >= total_cols ||
-        spawn_y < 0 || spawn_y >= total_rows)
-    {
-        return 0;
-    }
-
-    if (player_x < 0 || player_x >= total_cols ||
-        player_y < 0 || player_y >= total_rows)
-    {
-        return 0;
-    }
-
-    if (spawn_x == player_x && spawn_y == player_y)
-    {
-        return 0;
-    }
-
-    if (map_grid[spawn_y][spawn_x] != '.')
-    {
-        return 0;
-    }
-
-    if (!initialize_enemy(enemy, p))
-    {
-        return 0;
-    }
-
-    map_grid[spawn_y][spawn_x] = 'E';
-    return 1;
-}
-
-/*
- * FUNCTION: spawn_enemy_on_map
- * PURPOSE:
- *   Support a future random spawn event. It selects one '.' tile, excluding
- *   the player's current coordinate, creates the Enemy data, and writes E.
- *
- * This function does not switch levels or load map files. It can be called on
- * any already-loaded map, including a future level if the team later adds
- * level transitions in main.c/map.c.
- */
-int spawn_enemy_on_map(Enemy *enemy, const Player *p,
-                       char **map_grid, int total_rows, int total_cols,
-                       int player_x, int player_y,
-                       int *spawn_x, int *spawn_y)
-{
-    int x;
-    int y;
-    int available_tiles;
-    int selected_tile;
-
-    if (enemy == NULL || !player_stats_are_valid(p) || map_grid == NULL ||
-        spawn_x == NULL || spawn_y == NULL || total_rows <= 0 || total_cols <= 0)
-    {
-        return 0;
-    }
-
-    if (player_x < 0 || player_x >= total_cols ||
-        player_y < 0 || player_y >= total_rows)
-    {
-        return 0;
-    }
-
-    available_tiles = 0;
-
-    /* First pass: count eligible floor tiles without allocating memory. */
-    for (y = 0; y < total_rows; y++)
-    {
-        for (x = 0; x < total_cols; x++)
-        {
-            if (map_grid[y][x] == '.' && !(x == player_x && y == player_y))
-            {
-                if (available_tiles == INT_MAX)
-                {
-                    return 0;
-                }
-                available_tiles++;
-            }
-        }
-    }
-
-    if (available_tiles == 0)
-    {
-        return 0;
-    }
-
-    selected_tile = rand() % available_tiles;
-
-    /* Second pass: locate the selected eligible tile. */
-    for (y = 0; y < total_rows; y++)
-    {
-        for (x = 0; x < total_cols; x++)
-        {
-            if (map_grid[y][x] == '.' && !(x == player_x && y == player_y))
-            {
-                if (selected_tile == 0)
-                {
-                    if (spawn_enemy_at(enemy, p, map_grid, total_rows, total_cols,
-                                       x, y, player_x, player_y))
-                    {
-                        *spawn_x = x;
-                        *spawn_y = y;
-                        return 1;
-                    }
-                    return 0;
-                }
-                selected_tile--;
-            }
-        }
     }
 
     return 0;
@@ -628,51 +446,3 @@ CombatResult start_enemy_combat(Player *p, Enemy *enemy,
            *player_x, *player_y);
     return COMBAT_ENCOUNTER_REPELLED;
 }
-
-/*
- * INTEGRATION NOTES FOR THE TEAM
- *
- * 1. main.c should include combat.h and own a Player variable. Initialize it
- *    once with the team's agreed HP, max HP, and ATK values, passing
- *    PLAYER_STARTING_DEF (5) for starting_def.
- *
- * 2. Call srand() once in main.c if randomized enemy statistics are desired.
- *    Do not call srand() inside initialize_enemy(), because rapid repeated
- *    seeding can generate repeated values.
- *
- * 3. For an E marker already written in a map file, call
- *    initialize_enemy_from_map() once after the grid is loaded. Keep its Enemy
- *    object and do not initialize it again after each failed attack.
- *
- * 4. For a later scripted/random spawn, call spawn_enemy_at() or
- *    spawn_enemy_on_map(). These functions work on the currently loaded grid;
- *    level loading/switching remains the responsibility of main.c/map.c.
- *
- * 5. The current map contains one E marker, so one Enemy object is sufficient.
- *    If multiple enemies are added later, main.c must store a separate Enemy
- *    structure for each E marker and pass the matching structure to combat.
- *
- * 6. main.c/engine.c must detect E before ordinary movement is processed and
- *    call start_enemy_combat() before updating the player's coordinates. On
- *    COMBAT_ENEMY_DEFEATED, combat.c updates the coordinates and clears E. On
- *    COMBAT_ENCOUNTER_REPELLED, coordinates remain on the previous walkable
- *    tile and the enemy retains its reduced HP.
- *
- * 7. Call recharge_player_defense() once at the agreed point for each movement
- *    action. The team must decide whether blocked moves count. A natural rule
- *    is to recharge after successful movement, including entering a defeated
- *    enemy's former tile, but not after a blocked move or failed encounter.
- *
- * 8. inventory.c remains responsible for linked-list selection and removal.
- *    When a health potion is consumed, it should call
- *    use_health_potion(&player, healing_value). The healing value for M still
- *    needs to be agreed and implemented in inventory.c.
- *
- * 9. This module does not allocate memory. It includes memory_tracker.h to
- *    follow the project requirement but needs no MALLOC/FREE calls itself.
- *
- * 10. Optional future level changes do not require rewriting combat.c. After
- *     main.c/map.c loads a new map, initialize its pre-placed E marker with
- *     initialize_enemy_from_map(), or create a runtime spawn with one of the
- *     spawn functions. The new Enemy object must belong to that new spawn.
- */

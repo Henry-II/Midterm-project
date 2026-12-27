@@ -62,34 +62,8 @@ CombatResult use_health_potion(Player *p, int heal_amount);
 /* Generate one enemy's HP and damage values. Call once per enemy spawn. */
 int initialize_enemy(Enemy *enemy, const Player *p);
 
-/* Initialize the first E marker already present on a loaded map. */
-int initialize_enemy_from_map(Enemy *enemy, const Player *p,
-                              char **map_grid, int total_rows, int total_cols,
-                              int *enemy_x, int *enemy_y);
-
 /* Validate enemy attributes and active/defeated state. */
 int enemy_stats_are_valid(const Enemy *enemy);
-
-/*
- * Spawn an enemy on a specified '.' floor tile.
- * The player coordinates are supplied so an enemy cannot spawn underneath P.
- * Returns 1 on success and 0 if the requested tile is unavailable/invalid.
- */
-int spawn_enemy_at(Enemy *enemy, const Player *p,
-                   char **map_grid, int total_rows, int total_cols,
-                   int spawn_x, int spawn_y,
-                   int player_x, int player_y);
-
-/*
- * Randomly select an available '.' floor tile (excluding the player's tile),
- * initialize an enemy there, and write 'E' into the grid.
- * spawn_x and spawn_y receive the selected coordinates.
- * This supports future spawn events and future maps; it does not switch maps.
- */
-int spawn_enemy_on_map(Enemy *enemy, const Player *p,
-                       char **map_grid, int total_rows, int total_cols,
-                       int player_x, int player_y,
-                       int *spawn_x, int *spawn_y);
 
 /*
  * Resolve an attempted move from player_x/player_y onto an adjacent E tile.

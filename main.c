@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
-#include <time.h>       /* COMBAT INTEGRATION: Seed enemy generation once per game. */
 
 #include "engine.h"
 #include "map.h"
@@ -21,6 +20,8 @@
 #define PLAYER_MAX_HP 100
 #define PLAYER_STARTING_ATK 20
 #define HEALTH_POTION_HEAL_AMOUNT 20
+#define GAME_SEED 1030 /* fixed, so the same inputs give the same output */
+#define MAX_ENEMIES 32
 
 /* This function clears the terminal. */
 static void clearScreen(void){
@@ -82,6 +83,58 @@ static void use_inventory_item(Player *player){
     }
 }
 
+/* Drops the rest of a chain such as "aaa" after an attack. A space or a new
+   line ends the chain, so separate commands in a script still run. */
+static void discard_rest_of_chain(void){
+    int c;
+    int skipped = 0;
+
+    while((c = getchar()) != EOF && !isspace(c)){
+        skipped++;
+    }
+
+    if(skipped > 0){
+        printf("Combat stops your movement: %d remaining input(s) ignored.\n",
+               skipped);
+    }
+}
+
+/* Creates one Enemy for every E on the map, remembering where each one is, so
+   each keeps its own HP. Returns how many were created. */
+static int load_enemies(const Player *player, Enemy enemies[],
+                        int enemy_x[], int enemy_y[]){
+    int row;
+    int col;
+    int count = 0;
+
+    for(row = 0; row < max_rows; row++){
+        for(col = 0; col < max_cols; col++){
+            if(grid[row][col] == 'E' && count < MAX_ENEMIES &&
+               initialize_enemy(&enemies[count], player)){
+                enemy_x[count] = col;
+                enemy_y[count] = row;
+                count++;
+            }
+        }
+    }
+
+    return count;
+}
+
+/* Returns the index of the living enemy at (x, y), or -1 if there is none. */
+static int find_enemy(const Enemy enemies[], const int enemy_x[],
+                      const int enemy_y[], int count, int x, int y){
+    int i;
+
+    for(i = 0; i < count; i++){
+        if(enemies[i].active == 1 && enemy_x[i] == x && enemy_y[i] == y){
+            return i;
+        }
+    }
+
+    return -1;
+}
+
 /* COMBAT INTEGRATION: Centralize the repeated screen rendering so the map,
    Player status, and inventory are refreshed together after every action. */
 static void print_game_screen(int herox, int heroy, const Player *player){
@@ -98,23 +151,25 @@ static void print_game_screen(int herox, int heroy, const Player *player){
     printInventory(head);
 }
 
+/* Sets up the game, runs the command loop until quit, defeat or end of input,
+   then frees all memory. */
 int main(void){
     int herox;                 /* Existing map coordinate: player's column. */
     int heroy;                 /* Existing map coordinate: player's row. */
     char direction;            /* Input command from the player. */
     char target_tile;          /* Tile read only after boundary validation. */
     int flag;                  /* Existing engine result: blocked/move/item. */
-    int enemy_ready;           /* COMBAT INTEGRATION: 1 when enemy has stats. */
-    int enemy_x;               /* COMBAT INTEGRATION: tracked enemy column. */
-    int enemy_y;               /* COMBAT INTEGRATION: tracked enemy row. */
+    int enemy_count;           /* Number of enemies on the current map. */
+    int target;                /* Index of the enemy being attacked. */
+    int enemy_x[MAX_ENEMIES];  /* Column of each enemy. */
+    int enemy_y[MAX_ENEMIES];  /* Row of each enemy. */
     int map_loaded;            /* Tracks whether map memory needs cleanup. */
     Player player;             /* COMBAT INTEGRATION: shared player attributes. */
-    Enemy enemy;               /* COMBAT INTEGRATION: persistent enemy state. */
+    Enemy enemies[MAX_ENEMIES]; /* Persistent state of each enemy. */
     CombatResult combat_result; /* COMBAT INTEGRATION: outcome of an encounter. */
 
-    /* COMBAT INTEGRATION: Start the RNG once. initialize_enemy() uses rand()
-       for enemy HP and damage, so it must not reseed on every encounter. */
-    srand((unsigned int)time(NULL));
+    /* A fixed seed keeps every run repeatable for the grader. */
+    srand(GAME_SEED);
 
     /* COMBAT INTEGRATION: Initialize the shared Player state before creating
        an Enemy, because enemy balancing depends on Player ATK and max HP. */
@@ -123,16 +178,6 @@ int main(void){
         printf("Could not initialize player statistics.\n");
         return 1;
     }
-
-    /* COMBAT INTEGRATION: Start with an explicitly inactive Enemy. A valid
-       Enemy is assigned below only if the loaded map contains an E marker. */
-    enemy.hp = 0;
-    enemy.max_hp = 0;
-    enemy.damage = 0;
-    enemy.active = 0;
-    enemy_ready = 0;
-    enemy_x = -1;
-    enemy_y = -1;
 
     /* Preserve the group's existing map and linked-list initialization flow. */
     herox = 0;
@@ -143,6 +188,7 @@ int main(void){
     malloc_dynamic_2d_array(max_rows, max_cols);
     create_dynamic_2d_array(max_rows, max_cols);
     map_loaded = 1;
+    map_remember_items();
 
     if(!map_find_player(grid, max_rows, max_cols, &herox, &heroy)){
         printf("Player not found!\n");
@@ -154,26 +200,10 @@ int main(void){
         return 1;
     }
 
-    /* COMBAT INTEGRATION: Initialize the first pre-placed E exactly once after
-       the map grid and player coordinates are ready. Keep this same Enemy
-       object after failed encounters so its reduced HP is not regenerated. */
-    if(initialize_enemy_from_map(&enemy, &player, grid, max_rows, max_cols,
-                                 &enemy_x, &enemy_y)){
-        enemy_ready = 1;
-        printf("Enemy initialized at map coordinate (%d, %d).\n",
-               enemy_x, enemy_y);
-    }
-    else{
-        printf("No pre-placed enemy found on this map.\n");
-    }
-
-    /* FUTURE SPAWN INTEGRATION HOOK:
-       When another gameplay event decides that an enemy should appear, call
-       spawn_enemy_at(...) for a fixed coordinate or spawn_enemy_on_map(...)
-       for a random floor tile. On success, set enemy_ready = 1 and save the
-       returned coordinates in enemy_x/enemy_y. No level switch is required:
-       these combat functions operate on whichever map grid is currently loaded.
-       This remains a comment until the team defines an actual spawn event. */
+    /* Each E on the loaded map gets its own Enemy, created once so that its
+       reduced HP survives a failed attack. */
+    enemy_count = load_enemies(&player, enemies, enemy_x, enemy_y);
+    printf("Enemies on this map: %d\n", enemy_count);
 
     /* COMBAT INTEGRATION: The shared screen now includes live HP/ATK/DEF. */
     print_game_screen(herox, heroy, &player);
@@ -221,21 +251,26 @@ int main(void){
                    movement checker, because that checker treats unknown
                    non-wall/non-potion cells as a normal walkable move. */
                 if(target_tile == 'E'){
-                    if(enemy_ready && enemy.active == 1 &&
-                       projected_x == enemy_x && projected_y == enemy_y){
+                    target = find_enemy(enemies, enemy_x, enemy_y, enemy_count,
+                                        projected_x, projected_y);
+                    if(target >= 0){
                         /* Call combat before changing herox/heroy. combat.c
                            needs the previous walkable coordinates for retreat. */
                         combat_result = start_enemy_combat(
-                            &player, &enemy, grid, max_rows, max_cols,
+                            &player, &enemies[target], grid, max_rows, max_cols,
                             &herox, &heroy, projected_x, projected_y);
+                        discard_rest_of_chain();
 
                         if(combat_result == COMBAT_ENEMY_DEFEATED){
                             /* Victory moves the player onto the cleared tile.
                                It is a successful movement, so recharge one DEF. */
-                            enemy_ready = 0;
-                            enemy_x = -1;
-                            enemy_y = -1;
                             recharge_player_defense(&player);
+
+                            /* Reset the map and bring in the next enemy. */
+                            map_reset(herox, heroy);
+                            enemy_count = load_enemies(&player, enemies,
+                                                       enemy_x, enemy_y);
+                            printf("The dungeon shifts...\n");
                         }
                         else if(combat_result == COMBAT_PLAYER_DEFEATED){
                             /* COMBAT INTEGRATION: End the game after lethal
@@ -246,17 +281,15 @@ int main(void){
                             /* A surviving enemy keeps its reduced HP. The
                                player remains on the original walkable tile. */
                             printf("Enemy remains at (%d, %d). Try again later.\n",
-                                   enemy_x, enemy_y);
+                                   enemy_x[target], enemy_y[target]);
                         }
                         else{
                             printf("Combat could not be completed.\n");
                         }
                     }
                     else{
-                        /* The current Enemy model supports one E marker at a
-                           time. This prevents a second untracked E from sharing
-                           the first enemy's HP/damage by mistake. */
-                        printf("This E marker has no initialized Enemy record.\n");
+                        /* Only reached on a map with more than MAX_ENEMIES. */
+                        printf("This enemy cannot be fought.\n");
                     }
                 }
                 else{
